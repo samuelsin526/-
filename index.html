@@ -998,3 +998,62 @@ function renderList(){
   });
   $('#resultCount').textContent=`${filtered.length}篇`;
 }
+function renderArticle(){
+  const root=$('#articleContent');
+  if(!filtered.length){root.innerHTML='<div class="empty">没有找到匹配的问题，试试其他关键词。</div>';return}
+  const q=QUESTIONS[current];
+  const fav=favorites.includes(q.id);
+  root.innerHTML=`
+    <header class="article-head">
+      <div class="article-meta"><span class="article-id">${q.id}</span><span class="module-pill">${escapeHtml(q.module)}</span><span>实战拆解 · 建议结合班级实际使用</span></div>
+      <h2>${escapeHtml(q.title)}</h2>
+      <p class="lead">${escapeHtml(q.lead)}</p>
+      <div class="actions">
+        <button class="fav ${fav?'on':''}" id="favBtn">${fav?'★ 已收藏':'☆ 收藏本题'}</button>
+        <button id="copyBtn">复制本题要点</button>
+        <button id="printBtn">打印本篇</button>
+      </div>
+    </header>
+    <div class="article-body">${q.body}</div>
+    <div class="article-foot">
+      <button id="prevBtn" ${filtered.indexOf(current)<=0?'disabled':''}>← 上一篇</button>
+      <span style="font-size:11px;color:#8798a8">${filtered.indexOf(current)+1} / ${filtered.length}</span>
+      <button class="next" id="nextBtn" ${filtered.indexOf(current)>=filtered.length-1?'disabled':''}>下一篇 →</button>
+    </div>`;
+  $('#favBtn').onclick=()=>toggleFav(q.id);
+  $('#copyBtn').onclick=()=>copyCurrent(q);
+  $('#printBtn').onclick=()=>window.print();
+  $('#prevBtn').onclick=()=>move(-1);
+  $('#nextBtn').onclick=()=>move(1);
+}
+function toggleFav(id){
+  favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];
+  try{localStorage.setItem('teacher_playbook_v5_fav',JSON.stringify(favorites))}catch(e){}
+  renderList();renderArticle();
+}
+function move(delta){
+  const pos=filtered.indexOf(current),next=filtered[pos+delta];
+  if(next===undefined)return;
+  current=next;renderList();renderArticle();
+  $('#reader').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function copyCurrent(q){
+  const tmp=document.createElement('div');tmp.innerHTML=q.body;
+  const text=`${q.id}｜${q.title}\n${q.lead}\n\n${tmp.innerText}`;
+  if(navigator.clipboard && navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>alert('本题内容已复制')).catch(()=>fallbackCopy(text));}else{fallbackCopy(text);}
+}
+function fallbackCopy(text){
+  const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove();alert('本题内容已复制');
+}
+function switchTab(tab){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  $('#readingView').style.display=tab==='reading'?'grid':'none';
+  $('#toolbar').style.display=tab==='reading'?'flex':'none';
+  $('#hero').style.display=tab==='reading'?'grid':'none';
+  $('#toolboxPanel').classList.toggle('active',tab==='toolbox');
+  $('#guidePanel').classList.toggle('active',tab==='guide');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+init();
+</script>
+</body></html>
